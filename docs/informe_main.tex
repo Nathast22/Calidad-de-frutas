@@ -1,0 +1,494 @@
+% =====================================================================
+% Informe final - Clasificación de calidad de frutas
+% Formato IEEE - máximo 7 páginas
+% Compilar con pdfLaTeX en Overleaf
+% =====================================================================
+
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage{siunitx}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{array}
+\usepackage{float}
+
+\begin{document}
+
+% ---------------------------------------------------------------------
+% 1. TÍTULO
+% ---------------------------------------------------------------------
+\title{Evaluación Comparativa de Modelos de Clasificación para la Detección de Calidad en Frutas en Tres Categorías con Desbalanceo de Clases}
+
+\author{
+    \IEEEauthorblockN{Samuel Gallego Soto}
+    \IEEEauthorblockA{Ingeniería de Sistemas\\
+    Universidad Icesi\\
+    Cali, Colombia\\
+    sgallegos20001911@gmail.com}
+    \and
+    \IEEEauthorblockN{Nathalie Sánchez Trujillo}
+    \IEEEauthorblockA{Ingeniería de Sistemas\\
+    Universidad Icesi\\
+    Cali, Colombia\\
+    nathast2007@gmail.com}
+    \and
+    \IEEEauthorblockN{Alejandro Rendón Garzón}
+    \IEEEauthorblockA{Ingeniería de Sistemas\\
+    Universidad Icesi\\
+    Cali, Colombia\\
+    alejandrorendongarzon@gmail.com}
+}
+
+\maketitle
+
+% ---------------------------------------------------------------------
+% 2. RESUMEN
+% ---------------------------------------------------------------------
+\begin{abstract}
+Este trabajo aborda el desarrollo de un sistema de clasificación automática de la calidad de las frutas mediante visión por computador, aprendizaje automático y aprendizaje profundo. Para ello, se integraron imágenes de una colección local y del conjunto público \textit{Fruit Quality Classification} de Kaggle, organizadas en tres categorías: mala, regular y buena calidad. El proceso de preparación incluyó filtrado de clases ambiguas, validación de archivos, redimensionamiento a $224\times224$ píxeles, normalización, partición estratificada y aumento controlado de imágenes. Se consolidó una base de $28\,008$ imágenes originales. Debido al desbalanceo entre categorías, se aplicó aumento de datos exclusivamente al conjunto de entrenamiento, generando un total de $67\,148$ imágenes entre entrenamiento, validación y prueba. Se plantea comparar los modelos mediante métricas adecuadas para clases desbalanceadas, en particular F1-score macro y matrices de confusión, con el propósito de evaluar su capacidad para distinguir las tres categorías de calidad.
+\end{abstract}
+
+\begin{IEEEkeywords}
+clasificación de calidad, frutas, visión por computador, aprendizaje automático, aprendizaje profundo, procesamiento de imágenes, aumento de datos, CRISP-DM
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------------
+% 3. INTRODUCCIÓN
+% ---------------------------------------------------------------------
+\section{Introducción}
+
+La evaluación de la calidad de las frutas es importante para los sectores agrícola y comercial, ya que permite identificar productos aptos para su distribución y consumo. La inspección manual, aunque ampliamente utilizada, puede presentar limitaciones relacionadas con el tiempo requerido, la subjetividad del evaluador y la consistencia de los resultados.
+
+Ante esta situación, este proyecto propone desarrollar un sistema de clasificación automática de la calidad de las frutas mediante técnicas de visión por computador, aprendizaje automático y aprendizaje profundo. El sistema utiliza imágenes organizadas en tres categorías mutuamente excluyentes: mala calidad, calidad regular y buena calidad.
+
+El problema presenta dos retos principales. En primer lugar, las características visuales de las frutas pueden variar según el tipo de fruta, las condiciones de iluminación, el fondo y la forma de captura. En segundo lugar, las categorías no están representadas en la misma proporción, lo que puede sesgar el entrenamiento hacia la clase mayoritaria y reducir la capacidad de reconocer categorías con menos ejemplos.
+
+El proyecto busca comparar modelos de clasificación bajo un protocolo de preparación y evaluación que evite la fuga de información y tenga en cuenta el desbalanceo. Para organizar el desarrollo se toman como referencia las fases de CRISP-DM: comprensión y preparación de los datos, modelado y evaluación~\cite{crispdm}. El propósito es determinar qué alternativas permiten una clasificación más equilibrada y consistente, sin asumir que una métrica global por sí sola representa el desempeño en todas las categorías.
+
+% ---------------------------------------------------------------------
+% 4. FUNDAMENTOS TEÓRICOS
+% ---------------------------------------------------------------------
+\section{Fundamentos teóricos}
+
+\subsection{Clasificación de imágenes}
+
+La clasificación de imágenes consiste en asignar una categoría a una imagen a partir de sus características visuales. En este proyecto, la entrada es una imagen de fruta y la salida corresponde a una de tres clases: mala calidad (clase 0), calidad regular (clase 1) o buena calidad (clase 2). Los modelos pueden aprender patrones visuales relacionados con el aspecto del producto, aunque su capacidad de generalización depende de la diversidad y representatividad de las imágenes disponibles.
+
+\subsection{Desbalanceo de clases}
+
+Un conjunto de datos está desbalanceado cuando las categorías contienen cantidades diferentes de ejemplos. En estas condiciones, un clasificador puede favorecer la clase mayoritaria y obtener una exactitud aparentemente alta mientras presenta resultados deficientes en las clases minoritarias. Por esta razón, es importante evaluar cada categoría y utilizar métricas como el F1-score macro, que calcula el F1 de cada clase y luego obtiene su promedio sin ponderarlo por el número de ejemplos.
+
+\subsection{Aumento de datos y prevención de fuga}
+
+El aumento de datos genera variaciones controladas de las imágenes de entrenamiento para ampliar la diversidad observada por el modelo. En este trabajo se consideran transformaciones geométricas y fotométricas, como volteos, rotaciones y ajustes de brillo y contraste. Estas transformaciones deben aplicarse únicamente al conjunto de entrenamiento. Si imágenes derivadas de una misma imagen original aparecen tanto en entrenamiento como en validación o prueba, la evaluación puede quedar contaminada y sobreestimar la capacidad de generalización.
+
+\subsection{Métricas de evaluación}
+
+La exactitud (\textit{Accuracy}) representa la proporción de predicciones correctas sobre el total de ejemplos. La precisión mide qué proporción de las predicciones de una clase fue correcta, mientras que el \textit{recall} mide qué proporción de los ejemplos reales de esa clase fue identificada. El F1-score combina precisión y \textit{recall} mediante su media armónica. En particular, el F1-score macro promedia el resultado de las clases con el mismo peso, por lo que resulta útil cuando existe desbalanceo. La matriz de confusión permite observar qué categorías se confunden entre sí.
+
+
+\subsection{Segmentación y características visuales}
+
+Los modelos clásicos no reciben píxeles, sino un vector de características diseñado a partir de la imagen. Para que ese vector describa la fruta y no el fondo, primero se separa la fruta mediante GrabCut~\cite{rother2004grabcut}, que modela los colores de la fruta y del fondo con mezclas de gaussianas y asigna cada píxel a uno de los dos grupos mediante un corte de grafo. Sobre los píxeles de la fruta se calculan tres tipos de descriptores. El color se representa en el espacio HSV, que separa el matiz, la saturación y el brillo; así, una mancha oscura se refleja principalmente en el brillo, con menor dependencia de la iluminación que en RGB. La textura se describe con patrones binarios locales (LBP)~\cite{ojala2002lbp}, que comparan cada píxel con sus vecinos para distinguir superficies lisas de superficies rugosas, golpeadas o con moho. Finalmente, la forma se describe con medidas geométricas del contorno de la fruta.
+
+\subsection{Máquinas de soporte vectorial}
+
+Una máquina de soporte vectorial (SVM) lineal busca, para cada clase, un hiperplano que separe sus ejemplos de los de las demás clases con el mayor margen posible~\cite{cortes1995svm}. El hiperparámetro $C$ controla el compromiso entre un margen amplio y los errores de entrenamiento: valores altos penalizan más los errores y producen fronteras más ajustadas a los datos, mientras que valores bajos favorecen fronteras más simples. Como el SVM entrega puntajes y no probabilidades, estos se transforman en probabilidades mediante calibración sigmoide~\cite{platt1999}.
+
+\subsection{Random Forest}
+
+Un Random Forest combina muchos árboles de decisión entrenados sobre muestras aleatorias del conjunto de entrenamiento, y en cada división considera un subconjunto aleatorio de variables~\cite{breiman2001rf}. Cada árbol elige la regla que más reduce la impureza de Gini de sus nodos, y la predicción final promedia las probabilidades de todos los árboles. Al combinar árboles distintos se reduce la varianza de un árbol individual, y el modelo puede capturar relaciones no lineales entre color, textura y forma sin necesidad de escalar las variables.
+
+\subsection{Redes neuronales convolucionales}
+
+Los modelos anteriores reciben un vector de 69 características diseñadas a partir de la imagen. Una red neuronal convolucional (CNN)~\cite{lecun1998cnn} recibe la imagen completa y aprende por sí misma los filtros que la describen. Sus bloques básicos son: las capas convolucionales, que recorren la imagen con filtros pequeños para detectar patrones locales (bordes, manchas, texturas) usando los mismos pesos en toda la imagen; la activación ReLU, que introduce no linealidad; la normalización por lotes~\cite{ioffe2015bn}, que estabiliza el entrenamiento; el \textit{max-pooling}, que reduce la resolución conservando el valor máximo de cada ventana; el \textit{dropout}~\cite{srivastava2014dropout}, que apaga neuronas al azar durante el entrenamiento para reducir el sobreajuste; y una capa final softmax que entrega una probabilidad por clase. Los pesos se ajustan minimizando la entropía cruzada con el optimizador Adam~\cite{kingma2015adam}. La formulación matemática completa de la red usada se presenta en el documento de formulación del proyecto.
+
+
+
+% ---------------------------------------------------------------------
+% 5. METODOLOGÍA
+% ---------------------------------------------------------------------
+\section{Metodología}
+
+El desarrollo se organizó en etapas de integración, depuración, estandarización, partición y aumento de datos. Estas actividades siguen el enfoque iterativo de preparación y modelado de CRISP-DM, adaptado a las necesidades del conjunto de imágenes.
+
+\subsection{Formulación del problema}
+
+El usuario toma una foto de una sola fruta y elige en la aplicación qué fruta es. A partir de eso, el sistema entrega dos resultados: la calidad (mala, regular o buena) y un tamaño relativo (pequeño, mediano o grande). Si $x$ es la foto y $f$ la fruta elegida, el sistema se resume como
+\begin{equation}
+\text{calidad}=h\big(\phi(x)\big),\qquad \text{tamaño}=g\big(d(x),f\big),
+\end{equation}
+donde $\phi(x)$ es una lista de 69 números que describen el color, la textura y la forma de la fruta, $h$ es un modelo que aprende a reconocer la calidad a partir de fotos etiquetadas, y $g$ es una regla que compara el diámetro $d(x)$ de la fruta con el de otras frutas del mismo tipo.
+
+El problema no es trivial: las fotos provienen de seis frutas, con cámaras, fondos y luces distintas; un defecto puede ser una mancha muy pequeña; hay muchas menos fotos de la clase regular, que además no existe en el conjunto de Kaggle; y ninguna fuente pública trae etiquetas de tamaño, por lo que este no puede aprenderse de ejemplos y se resuelve con una regla.
+
+\subsection{Aplicación de CRISP-DM}
+
+El proyecto siguió las seis fases de CRISP-DM~\cite{crispdm}, resumidas en la Fig.~\ref{fig:crisp}. Primero se definió qué debía resolver el sistema; luego se reunieron y prepararon las fotos con una partición común para todo el equipo; después se entrenaron por separado los modelos clásicos y la red convolucional, y se evaluaron con las mismas fotos de prueba. El proceso no fue lineal: al evaluar con fotos propias se vio que eran muy pocas, por lo que se pasó de 36 a 50 fotos y se volvieron a entrenar los modelos.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{crisp_dm_frutas_columna.pdf}
+\caption{Fases de CRISP-DM aplicadas al proyecto. La flecha punteada indica que la evaluación llevó a recolectar más datos.}
+\label{fig:crisp}
+\end{figure}
+
+\subsection{Extracción de características}
+
+Los modelos clásicos no ven la foto directamente, sino 69 números calculados a partir de ella. Primero, GrabCut separa la fruta del fondo, para que solo se mida la fruta. Luego se calculan:
+\begin{itemize}
+\item \textbf{Color (54 valores):} qué proporción de la fruta tiene cada tono, saturación y brillo, más su promedio y su variación. Se usan proporciones para que una fruta grande y una pequeña del mismo color den el mismo resultado.
+\item \textbf{Textura (10 valores):} cada píxel se compara con sus vecinos (LBP); una piel lisa da patrones simples y una piel golpeada o con moho, patrones desordenados.
+\item \textbf{Forma (5 valores):} qué tan redonda, regular y alargada es la fruta, cuánto de la foto ocupa y su diámetro relativo
+\begin{equation}
+d(x)=\frac{2\sqrt{A/\pi}}{\max(H,W)},
+\end{equation}
+es decir, el diámetro de un círculo con la misma área $A$ que la fruta, dividido entre el lado mayor de la imagen.
+\end{itemize}
+
+\subsection{Modelos clásicos}
+
+Se compararon tres modelos, entrenados con scikit-learn~\cite{pedregosa2011sklearn}: una línea base que siempre responde la clase más común (buena), que sirve de punto de referencia; un SVM lineal, y un Random Forest. Como hay menos fotos regulares, cada error se pondera según lo escasa que sea su clase:
+\begin{equation}
+\omega_k=\frac{N}{K\,n_k},
+\end{equation}
+donde $N$ es el total de fotos de entrenamiento, $K=3$ el número de clases y $n_k$ las fotos de la clase $k$. Con esto, equivocarse en una fruta regular cuesta cerca del doble que en una mala.
+
+Antes del SVM, cada característica se estandariza, $\tilde{\phi}_j=(\phi_j-\mu_j)/\sigma_j$, con $\mu_j$ y $\sigma_j$ calculados solo con las fotos de entrenamiento: el SVM compara distancias, y sin este paso una variable con valores entre 0 y 255, como el brillo medio, dominaría a las proporciones, que van de 0 a 1. El Random Forest no lo necesita, porque cada árbol solo compara una variable con un umbral. Se eligió un modelo lineal y uno no lineal; se descartaron el SVM con kernel RBF, por su alto costo de entrenamiento con más de $19\,000$ fotos; KNN, porque debe comparar cada foto nueva con todo el entrenamiento, y un árbol de decisión único, por su tendencia al sobreajuste.
+
+Para elegir la configuración de cada modelo (por ejemplo, el número de árboles del Random Forest) se usó validación cruzada de tres pliegues: el conjunto de entrenamiento se divide en tres partes, se entrena con dos y se mide con la tercera, rotando, y se elige la configuración con mejor F1 macro promedio. Las fotos de prueba no se usaron en esta elección, sino una sola vez, al final.
+
+\subsection{Estimación del tamaño relativo}
+
+Para cada tipo de fruta, las fotos se ordenan por diámetro y se dividen en tres grupos iguales, con dos umbrales $t_{f,1}$ y $t_{f,2}$ (los percentiles 33,3 y 66,7):
+\begin{equation}
+\text{tamaño}=
+\begin{cases}
+\text{pequeño}, & d(x)<t_{f,1},\\
+\text{mediano}, & t_{f,1}\le d(x)<t_{f,2},\\
+\text{grande}, & d(x)\ge t_{f,2}.
+\end{cases}
+\end{equation}
+Así, una manzana solo se compara con manzanas. El resultado no está en centímetros: depende del encuadre, por lo que supone que las fotos se toman a una distancia parecida.
+
+
+\subsection{Integración y filtrado de clases}
+
+El conjunto de datos se construyó mediante la integración de tres fuentes: el repositorio público \textit{Fruit Quality Classification} de Kaggle~\cite{kaggle} ($18\,452$ imágenes), una colección local compartida entre los grupos del curso ($9\,506$) y 50 fotos propias tomadas por el equipo en supermercados y etiquetadas manualmente con su calidad y su tamaño. Para evitar ambigüedad semántica, se definieron tres categorías mutuamente excluyentes: clase 0 (\textit{Bad Quality\_Fruits}), clase 1 (\textit{Regular Quality\_Fruits}) y clase 2 (\textit{Good Quality\_Fruits}).
+
+Durante la ingestión se descartaron las muestras de la categoría ambigua \textit{Mixed}, los archivos corruptos o ilegibles y las variantes que ya habían sido aumentadas. Del repositorio de Kaggle se incorporaron únicamente las clases \textit{Bad} y \textit{Good}, mientras que la colección local y las fotos propias aportaron las tres categorías. En consecuencia, la clase regular procede únicamente de estas dos fuentes, una característica relevante al interpretar posibles sesgos por fuente.
+
+\subsection{Estandarización y exploración}
+
+Las imágenes se validaron y redimensionaron a una resolución uniforme de $224\times224$ píxeles mediante interpolación por área. Posteriormente, se almacenaron en formato JPEG, consolidando una base de $28\,008$ imágenes originales.
+
+El análisis exploratorio identificó un desbalanceo natural: \textit{Good Quality\_Fruits} representa el \SI{51,2}{\percent} del conjunto original, \textit{Bad Quality\_Fruits} el \SI{32,3}{\percent} y \textit{Regular Quality\_Fruits} el \SI{16,5}{\percent}. También se verificó la integridad de los archivos y la distribución por fuente y tipo de fruta antes de realizar la partición.
+
+\subsection{Partición estratificada y aumento de datos}
+
+Para evitar que transformaciones de una misma imagen aparecieran simultáneamente en entrenamiento y evaluación, primero se dividió el conjunto original mediante muestreo estratificado, con semilla fija (\textit{seed}=42), en tres particiones disjuntas: \SI{70}{\percent} para entrenamiento, \SI{15}{\percent} para validación y \SI{15}{\percent} para prueba. Los conjuntos de validación y prueba contienen $4\,202$ y $4\,200$ imágenes originales, respectivamente.
+
+El aumento de datos se aplicó exclusivamente sobre entrenamiento. Las transformaciones incluyeron volteo horizontal aleatorio con probabilidad $p=0{,}5$, rotaciones entre $-15^\circ$ y $+15^\circ$ con relleno por reflexión de bordes, y ajustes controlados de brillo entre $-10$ y $+10$ y de contraste. Las particiones de validación y prueba permanecieron intactas, sin imágenes sintéticas. Así, el conjunto de entrenamiento alcanzó $58\,746$ imágenes y el total de las tres particiones fue de $67\,148$ imágenes, de las cuales $39\,140$ son aumentadas.
+
+\begin{table}[!t]
+\caption{Distribución de imágenes por clase y partición}
+\label{tab:distribucion}
+\centering
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Clase & Train & Val & Test & Total \\
+\midrule
+Bad (0) & 18\,958 & 1\,355 & 1\,356 & 21\,669 \\
+Regular (1) & 9\,697 & 695 & 694 & 11\,086 \\
+Good (2) & 30\,091 & 2\,152 & 2\,150 & 34\,393 \\
+\midrule
+Total & 58\,746 & 4\,202 & 4\,200 & 67\,148 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\caption{Composición original y aumentada de las particiones}
+\label{tab:origen}
+\centering
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Tipo & Train & Val & Test & Total \\
+\midrule
+Originales & 19\,606 & 4\,202 & 4\,200 & 28\,008 \\
+Aumentadas & 39\,140 & 0 & 0 & 39\,140 \\
+\midrule
+Total & 58\,746 & 4\,202 & 4\,200 & 67\,148 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Entrenamiento y evaluación}
+
+La evaluación comparativa debe realizarse utilizando las mismas particiones de entrenamiento, validación y prueba para todos los modelos. Los modelos clásicos eligieron sus hiperparámetros con validación cruzada dentro del conjunto de entrenamiento y la red convolucional con el conjunto de validación; en ambos casos, el conjunto de prueba se reserva para la evaluación final. Debido al desbalanceo, se consideran como métricas centrales el F1-score macro y las matrices de confusión, complementadas con exactitud, precisión y \textit{recall} por clase. Durante el entrenamiento también se contempla la ponderación inversa por frecuencia de clase para reducir el sesgo hacia las categorías mayoritarias.
+
+\subsection{Arquitectura y entrenamiento de la CNN}
+
+Se implementó una CNN secuencial (\textit{Custom\_CNN}, TensorFlow/Keras 3.13) de tres bloques convolucionales y una cabeza densa. Recibe imágenes de $224\times224\times3$, la misma resolución del preprocesamiento. La Tabla~\ref{tab:cnn} resume la arquitectura: tiene $12\,939\,715$ parámetros ($12\,939\,267$ entrenables), y el 99,3\,\% está en la primera capa densa.
+
+\begin{table}[H]
+\caption{Arquitectura de la CNN}
+\label{tab:cnn}
+\centering
+\footnotesize
+\begin{tabular}{p{0.2\columnwidth}p{0.36\columnwidth}p{0.14\columnwidth}r}
+\toprule
+Capa & Configuración & Salida & Parámetros \\
+\midrule
+Entrada + escalado & $x/255$ & $224\times224\times3$ & 0 \\
+Aumento en línea (solo entrenamiento) & Volteo horizontal; rotación $\pm0{,}05$ vueltas ($\approx\pm18^\circ$); zoom $\pm10\,\%$ & $224\times224\times3$ & 0 \\
+Bloque 1 & Conv $3\times3$, 32 filtros, ReLU + BatchNorm + MaxPool $2\times2$ & $112\times112\times32$ & $1\,024$ \\
+Bloque 2 & Conv $3\times3$, 64 filtros, ReLU + BatchNorm + MaxPool $2\times2$ & $56\times56\times64$ & $18\,752$ \\
+Bloque 3 & Conv $3\times3$, 128 filtros, ReLU + BatchNorm + MaxPool $2\times2$ & $28\times28\times128$ & $74\,368$ \\
+Aplanado & -- & $100\,352$ & 0 \\
+Densa + Dropout & 128 neuronas, ReLU; \textit{dropout} 0,5 & 128 & $12\,845\,184$ \\
+Salida & 3 neuronas, softmax & 3 & 387 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Entrenamiento.} Se usó el optimizador Adam ($\eta=10^{-3}$), entropía cruzada categórica dispersa y la exactitud como métrica de seguimiento, en Google Colab, con lotes de 32 imágenes. El entrenamiento tenía un máximo de 25 épocas con parada temprana de paciencia 5 sobre la pérdida de validación, conservando los pesos de la mejor época. La CNN se entrenó con la versión de la partición anterior a la incorporación de las 50 fotos propias: $58\,710$ imágenes de entrenamiento (originales y aumentadas) y $4\,194$ imágenes originales de validación y otras tantas de prueba, sin aumento. Al aumento previo del conjunto de entrenamiento se suma el aumento en línea de la Tabla~\ref{tab:cnn}, que solo actúa al entrenar.
+
+% ---------------------------------------------------------------------
+% 6. RESULTADOS
+% ---------------------------------------------------------------------
+\section{Resultados}
+
+La preparación de datos produjo una base de $28\,008$ imágenes originales, distribuida en tres particiones estratificadas. Tras aplicar aumento exclusivamente al conjunto de entrenamiento, se obtuvieron $58\,746$ imágenes de entrenamiento, $4\,202$ de validación y $4\,200$ de prueba, para un total de $67\,148$ imágenes.
+
+La distribución original confirma que la clase buena es la más representada ($51{,}2\,\text{\%}$), seguida de la clase mala ($32{,}3\,\text{\%}$) y la clase regular ($16{,}5\,\text{\%}$). Esta diferencia justifica el uso de métricas que consideren el desempeño por clase y no únicamente la exactitud global.
+
+\subsection{Modelos clásicos}
+
+Los modelos clásicos se evaluaron con 4\,112 de las 4\,200 imágenes de prueba (Bad: 1\,356; Regular: 606; Good: 2\,150); las 88 restantes son fotos regulares de la colección local cuya descarga quedó incompleta y no tienen características. La Tabla~\ref{tab:clasicos} resume el desempeño global. El Random Forest obtuvo el mayor F1 macro, 0,945, seguido del SVM lineal, con 0,866. La línea base alcanza una exactitud de 52,3\,\% pero un F1 macro de solo 0,229, porque clasifica todas las imágenes como buenas: es el ejemplo de por qué la exactitud no basta con clases desbalanceadas. Los valores de validación cruzada (0,864 y 0,937) son cercanos a los de prueba, lo que indica que la selección de hiperparámetros no sobreestimó el desempeño.
+
+\begin{table}[!t]
+\caption{Modelos clásicos en el conjunto de prueba (4\,112 imágenes)}
+\label{tab:clasicos}
+\centering
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+Modelo & Accuracy & Bal. acc. & F1 macro & F1 CV \\
+\midrule
+Línea base & 0,523 & 0,333 & 0,229 & -- \\
+SVM lineal ($C=1$) & 0,883 & 0,850 & 0,866 & 0,864 \\
+Random Forest & 0,956 & 0,952 & 0,945 & 0,937 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Por clase, el Random Forest obtuvo un F1 de 0,943 en mala, 0,914 en regular y 0,976 en buena; el SVM, 0,847, 0,832 y 0,919, respectivamente. La clase regular es la más difícil para ambos modelos. En el Random Forest, sus principales confusiones son 58 frutas malas clasificadas como regulares y 21 regulares clasificadas como malas, es decir, errores entre clases vecinas en la escala de calidad. La Fig.~\ref{fig:cm} muestra las matrices de confusión normalizadas por fila: cada fila indica qué porcentaje de las frutas de una clase real fue asignado a cada clase. El SVM confunde con más frecuencia las frutas malas con buenas (13\,\%) y las regulares con malas (16\,\%), mientras que el Random Forest reconoce correctamente entre el 93\,\% y el 97\,\% de cada clase.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{matrices_confusion.pdf}
+\caption{Matrices de confusión en el conjunto de prueba, normalizadas por fila. Debajo de cada porcentaje se indica el número de imágenes.}
+\label{fig:cm}
+\end{figure}
+
+La Tabla~\ref{tab:fuente} desagrega el F1 macro por origen de las imágenes. En Kaggle solo existen las clases mala y buena, por lo que su F1 macro promedia esas dos clases. El desempeño en las fotos propias se calculó con solo seis imágenes (dos por clase), por lo que es muy inestable: cada acierto cambia la exactitud en 16,7 puntos porcentuales.
+
+\begin{table}[!t]
+\caption{F1 macro en prueba según el origen de las imágenes}
+\label{tab:fuente}
+\centering
+\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Origen ($n$) & Línea base & SVM lineal & Random Forest \\
+\midrule
+Kaggle (2\,775) & 0,388 & 0,902 & 0,973 \\
+OneDrive (1\,331) & 0,151 & 0,830 & 0,926 \\
+Propias (6) & 0,167 & 0,556 & 0,467 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+La Fig.~\ref{fig:sobreajuste} compara el F1 macro en entrenamiento, validación cruzada y prueba. El SVM obtiene valores casi iguales en los tres casos (0,855; 0,864 y 0,866): no sobreajusta, pero su frontera lineal limita el desempeño que puede alcanzar. El Random Forest obtiene 0,974 en entrenamiento y 0,945 en prueba: se ajusta más a los datos de entrenamiento, como es de esperar con árboles sin límite de profundidad, pero la diferencia con prueba es de solo unos tres puntos y el valor de validación cruzada (0,937) anticipó bien el de prueba, por lo que el modelo generaliza adecuadamente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{sobreajuste_f1.pdf}
+\caption{F1 macro de los modelos clásicos en entrenamiento, validación cruzada y prueba.}
+\label{fig:sobreajuste}
+\end{figure}
+
+\subsection{Red neuronal convolucional}
+
+\textbf{Entrenamiento.} La CNN se entrenó durante 9 épocas. El modelo evaluado en prueba es el de mejor validación, el de la época 4 (pérdida 0,679; exactitud 0,787). Como muestra la Fig.~\ref{fig:cnncurvas}, la exactitud de entrenamiento creció de forma estable (de 0,506 a 0,841), pero la validación fue muy inestable: su exactitud osciló entre 0,165 y 0,787 y su pérdida pasó de 0,679 en la época 4 a 431,5 en la época 9.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{cnn_curvas}
+\caption{Curvas de entrenamiento y validación de la CNN (exactitud y pérdida por época).}
+\label{fig:cnncurvas}
+\end{figure}
+
+\textbf{Prueba.} En las $4\,194$ imágenes originales de prueba, la CNN obtuvo una exactitud de 0,798, una exactitud balanceada de 0,714 y un F1 macro de 0,750 (Tabla~\ref{tab:cnnclases}).
+
+\begin{table}[H]
+\caption{Métricas de la CNN por clase en prueba}
+\label{tab:cnnclases}
+\centering
+\footnotesize
+\begin{tabular}{lcccr}
+\toprule
+Clase & Precisión & Recall & F1 & Imágenes \\
+\midrule
+Mala (0) & 0,805 & 0,736 & 0,769 & $1\,354$ \\
+Regular (1) & 0,994 & 0,462 & 0,631 & 692 \\
+Buena (2) & 0,771 & 0,945 & 0,849 & $2\,148$ \\
+\midrule
+Promedio macro & 0,856 & 0,714 & 0,750 & $4\,194$ \\
+Promedio ponderado & 0,818 & 0,798 & 0,787 & $4\,194$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La clase buena tiene el mejor \textit{recall} (0,945) y la regular el peor (0,462), aunque con una precisión de 0,994: la red predijo regular solo 322 veces y casi todas fueron correctas. La matriz de confusión (Fig.~\ref{fig:cmcnn}) muestra que, de las 692 frutas regulares, 248 (35,8\,\%) se clasificaron como buenas y 124 (17,9\,\%) como malas, y que de las $1\,354$ malas, 356 (26,3\,\%) se clasificaron como buenas. En conjunto, 604 frutas malas o regulares (29,5\,\% de las $2\,046$) fueron aceptadas como buenas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\columnwidth]{matriz_confusion_cnn.pdf}
+\caption{Matriz de confusión de la CNN en el conjunto de prueba, normalizada por fila. Debajo de cada porcentaje se indica el número de imágenes.}
+\label{fig:cmcnn}
+\end{figure}
+
+\textbf{Comparación.} La CNN supera ampliamente a la línea base, pero queda por debajo de los modelos clásicos (Tabla~\ref{tab:comparacion}). Los conjuntos de prueba no son idénticos: la CNN usó la partición anterior a las fotos propias y los modelos clásicos solo las imágenes que tienen características, por lo que la comparación es aproximada.
+
+\begin{table}[H]
+\caption{Comparación de modelos en prueba}
+\label{tab:comparacion}
+\centering
+\footnotesize
+\begin{tabular}{lcccr}
+\toprule
+Modelo & Exactitud & Exact. bal. & F1 macro & Imágenes \\
+\midrule
+Línea base & 0,523 & 0,333 & 0,229 & $4\,112$ \\
+SVM lineal ($C=1$) & 0,883 & 0,850 & 0,866 & $4\,112$ \\
+Random Forest & 0,956 & 0,952 & 0,945 & $4\,112$ \\
+CNN & 0,798 & 0,714 & 0,750 & $4\,194$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+% 7. ANÁLISIS DE RESULTADOS
+% ---------------------------------------------------------------------
+\section{Análisis de resultados}
+
+El desbalanceo inicial constituye un aspecto central para interpretar el desempeño de los clasificadores. La clase regular representa solo el $16{,}5\,\text{\%}$ del conjunto original y, además, proviene únicamente de la colección local y de las fotos propias. Esta particularidad puede hacer que el modelo aprenda características propias de la fuente de captura, en lugar de patrones visuales que se mantengan al cambiar de entorno, cámara, iluminación o tipo de fruta.
+
+La partición estratificada conserva la proporción de las categorías en entrenamiento, validación y prueba. Por su parte, aplicar el aumento únicamente después de separar las particiones evita que versiones transformadas de una misma imagen se distribuyan entre entrenamiento y evaluación. Esta decisión reduce el riesgo de fuga de información y permite que validación y prueba representen imágenes originales no aumentadas.
+
+El aumento de datos incrementó el conjunto de entrenamiento de $19\,606$ a $58\,746$ imágenes. Las transformaciones aplicadas buscan introducir variaciones moderadas de orientación e iluminación sin alterar deliberadamente la categoría. Sin embargo, el aumento no sustituye la necesidad de recopilar ejemplos reales adicionales, especialmente para la clase regular y para condiciones de captura distintas de las presentes en la colección local.
+
+\textbf{CNN: estabilidad, errores y comparación.} El comportamiento de la CNN no corresponde al sobreajuste clásico, donde la pérdida de validación sube de forma gradual: mientras la exactitud de entrenamiento mejora de manera continua, la pérdida de validación se dispara después de la época 4 y la exactitud oscila entre 0,165 y 0,787. Esto indica un entrenamiento inestable, cuya causa no se verificó. Entre las explicaciones posibles están la sensibilidad de la normalización por lotes entre entrenamiento y predicción, una tasa de aprendizaje de $10^{-3}$ demasiado alta, la diferencia entre las imágenes aumentadas de entrenamiento y las originales de validación, y el exceso de capacidad de la primera capa densa (12,8 millones de parámetros, 99,3\,\% del total). Por eso se conservó el punto de la época 4; su exactitud en prueba (0,798) es coherente con la de validación (0,787), lo que sugiere que ese punto no se ve afectado por la inestabilidad posterior.
+
+En cuanto a los errores, la precisión de 0,994 y el \textit{recall} de 0,462 de la clase regular indican que la red solo reconoce las regulares más evidentes. Que se confundan con las buenas (35,8\,\%) y las malas (17,9\,\%) es esperable por ser clases vecinas en la escala de calidad, pero el error más relevante es el de seguridad: el 26,3\,\% de las frutas malas se clasificó como buena (Tabla~\ref{tab:etica}, falso negativo crítico). Con un F1 macro de 0,750 frente a 0,866 del SVM y 0,945 del Random Forest, la CNN en su estado actual no es la mejor opción para decidir la calidad. Una posible razón es que los modelos clásicos aíslan la fruta con GrabCut y la describen con 69 características de color, textura y forma, mientras que la CNN, entrenada desde cero durante pocas épocas, aprende de la imagen completa. Dado que la clase regular proviene solo de la colección local y de las fotos propias, queda pendiente evaluar la CNN por origen de imagen, como en la Tabla~\ref{tab:fuente}, para descartar que aprenda rasgos de la fuente.
+
+La comparación con la literatura también debe realizarse una vez se conozcan los modelos y sus resultados, verificando que los trabajos de referencia utilicen tareas, clases, conjuntos de datos y protocolos de evaluación comparables. No sería adecuado contrastar directamente valores de exactitud obtenidos sobre conjuntos distintos sin considerar esas diferencias.
+
+\subsection{Consideraciones éticas e impactos}
+
+El desarrollo y eventual despliegue de un sistema automatizado de inspección alimentaria implica responsabilidades técnicas y sociales. Estas se relacionan con los principios del Código de Ética de IEEE, en particular la seguridad y el bienestar del público, la honestidad al comunicar limitaciones y el rigor profesional~\cite{ieeeethics}.
+
+\begin{table*}[!t]
+\caption{Dilemas éticos y medidas adoptadas}
+\label{tab:etica}
+\centering
+\footnotesize
+\begin{tabular}{p{0.17\textwidth}p{0.28\textwidth}p{0.19\textwidth}p{0.27\textwidth}}
+\toprule
+\textbf{Dimensión} & \textbf{Riesgo identificado} & \textbf{Principio ético} & \textbf{Medida técnica} \\
+\midrule
+Sesgo y desbalanceo & La clase regular representa el $16{,}5\,\%$ del conjunto original y proviene únicamente de la colección local y de las fotos propias. Esto puede favorecer a la clase mayoritaria o a condiciones de captura específicas. & Equidad, no discriminación y rigor técnico. & Partición estratificada, ponderación inversa por frecuencia durante el entrenamiento y evaluación mediante F1-score macro y matrices de confusión por clase. \\
+\midrule
+Seguridad alimentaria & Un falso negativo crítico podría clasificar como aceptable una fruta deteriorada y contribuir a que llegue al consumidor. & Prioridad a la seguridad, salud y bienestar del público. & Utilizar el sistema como apoyo a la decisión con supervisión humana, analizar errores críticos y calibrar umbrales con el conjunto de validación. \\
+\midrule
+Transparencia y reproducibilidad & La aplicación del aumento antes de dividir los datos podría generar métricas infladas por fuga de información. & Honestidad y transparencia al reportar capacidades y limitaciones. & Aplicar aumento solo a entrenamiento, mantener validación y prueba con imágenes originales y documentar las particiones. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Desde el impacto social y económico, una clasificación más rápida y consistente podría apoyar los procesos de inspección postcosecha, facilitar la separación de productos y reducir la dependencia exclusiva de evaluaciones manuales. Sin embargo, los errores de clasificación pueden tener consecuencias económicas para productores y distribuidores, así como riesgos para los consumidores. Por ello, el sistema debe considerarse una herramienta de apoyo y no un sustituto autónomo de los controles de calidad y seguridad alimentaria.
+
+En el ámbito ambiental, una mejor identificación de la calidad podría contribuir a orientar el aprovechamiento de frutas que no cumplen criterios comerciales, siempre que existan procesos adecuados para su transformación o disposición. Este beneficio es una posibilidad de aplicación y no un impacto medido en el presente proyecto.
+
+% ---------------------------------------------------------------------
+% 8. CONCLUSIONES Y TRABAJO FUTURO
+% ---------------------------------------------------------------------
+\section{Conclusiones y trabajo futuro}
+
+Se construyó un conjunto de datos integrado para clasificar la calidad de las frutas en tres categorías: mala, regular y buena. La base final contiene $28\,008$ imágenes originales, estandarizadas a $224\times224$ píxeles. La partición estratificada generó conjuntos separados de entrenamiento, validación y prueba, y el aumento de datos se aplicó únicamente al entrenamiento, alcanzando un total de $67\,148$ imágenes entre las tres particiones.
+
+El proceso permitió establecer un protocolo de preparación que considera el desbalanceo de clases y reduce el riesgo de fuga de información. También identificó una limitación importante de representatividad: la clase regular procede únicamente de la colección local y de las fotos propias. Esta condición debe tenerse en cuenta al interpretar los resultados y al pensar en un eventual despliegue del sistema.
+
+La CNN propia alcanzó una exactitud de 0,798 y un F1 macro de 0,750 en prueba: mejora a la línea base (0,229), pero queda por debajo del SVM lineal (0,866) y del Random Forest (0,945). Su \textit{recall} en la clase regular (0,462) y el 26,3\,\% de frutas malas clasificadas como buenas, junto con la inestabilidad del entrenamiento, limitan su uso sin supervisión humana. Como trabajo futuro se propone reducir la tasa de aprendizaje (por ejemplo, a $10^{-4}$) con reducción en meseta, reemplazar la capa densa de 12,8 millones de parámetros por un promedio global (\textit{GlobalAveragePooling}), aplicar ponderación por clase y probar transferencia de aprendizaje con una red preentrenada.
+
+Como trabajo futuro se requiere completar el entrenamiento y la evaluación comparativa de los modelos, reportar métricas por clase y F1-score macro, analizar matrices de confusión y estudiar las diferencias entre entrenamiento y validación para detectar sobreajuste. También se recomienda ampliar la colección de imágenes de calidad regular y obtener muestras de distintas fuentes, frutas y condiciones de captura. Finalmente, antes de utilizar el sistema en un entorno real, será necesario validar su desempeño con imágenes externas y mantener supervisión humana en las decisiones relacionadas con la seguridad alimentaria.
+
+% ---------------------------------------------------------------------
+% 9. REFERENCIAS
+% ---------------------------------------------------------------------
+\begin{thebibliography}{00}
+
+\bibitem{crispdm}
+P. Chapman, J. Clinton, R. Kerber, T. Khabaza, T. Reinartz, C. Shearer y R. Wirth, ``CRISP-DM 1.0: Step-by-step data mining guide,'' SPSS Inc., 2000.
+
+\bibitem{kaggle}
+R. Park, ``Fruit quality classification dataset,'' Kaggle, 2023. [En línea]. Disponible: \url{https://www.kaggle.com/datasets/ryandpark/fruit-quality-classification}
+
+\bibitem{ieeeethics}
+IEEE, ``IEEE Code of Ethics,'' 2020. [En línea]. Disponible: \url{https://www.ieee.org/about/corporate/governance/p7-8.html}
+
+\bibitem{rother2004grabcut}
+C. Rother, V. Kolmogorov y A. Blake, ``GrabCut: Interactive foreground extraction using iterated graph cuts,'' \textit{ACM Trans. Graph.}, vol.~23, no.~3, pp.~309--314, 2004.
+
+\bibitem{ojala2002lbp}
+T. Ojala, M. Pietik\"ainen y T. M\"aenp\"a\"a, ``Multiresolution gray-scale and rotation invariant texture classification with local binary patterns,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol.~24, no.~7, pp.~971--987, 2002.
+
+\bibitem{cortes1995svm}
+C. Cortes y V. Vapnik, ``Support-vector networks,'' \textit{Mach. Learn.}, vol.~20, no.~3, pp.~273--297, 1995.
+
+\bibitem{platt1999}
+J. Platt, ``Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods,'' en \textit{Advances in Large Margin Classifiers}, MIT Press, 1999, pp.~61--74.
+
+\bibitem{breiman2001rf}
+L. Breiman, ``Random forests,'' \textit{Mach. Learn.}, vol.~45, no.~1, pp.~5--32, 2001.
+
+\bibitem{pedregosa2011sklearn}
+F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{J. Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011.
+
+
+\bibitem{lecun1998cnn}
+Y. LeCun, L. Bottou, Y. Bengio y P. Haffner, ``Gradient-based learning applied to document recognition,'' \textit{Proc. IEEE}, vol.~86, no.~11, pp.~2278--2324, 1998.
+
+\bibitem{ioffe2015bn}
+S. Ioffe y C. Szegedy, ``Batch normalization: Accelerating deep network training by reducing internal covariate shift,'' en \textit{Proc. 32nd Int. Conf. Mach. Learn. (ICML)}, 2015, pp.~448--456.
+
+\bibitem{srivastava2014dropout}
+N. Srivastava, G. Hinton, A. Krizhevsky, I. Sutskever y R. Salakhutdinov, ``Dropout: A simple way to prevent neural networks from overfitting,'' \textit{J. Mach. Learn. Res.}, vol.~15, pp.~1929--1958, 2014.
+
+\bibitem{kingma2015adam}
+D. P. Kingma y J. Ba, ``Adam: A method for stochastic optimization,'' en \textit{Proc. 3rd Int. Conf. Learn. Represent. (ICLR)}, 2015.
+
+\end{thebibliography}
+
+\end{document}
